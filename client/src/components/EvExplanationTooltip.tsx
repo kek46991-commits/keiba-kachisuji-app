@@ -1,5 +1,5 @@
 import { CircleHelp } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getExpectedValueStatus } from "@/lib/predictionTransparency";
 
 export function EvExplanationTooltip({ odds, winProbability, expectedValue, oddsSource = "official" }: { odds: number | null | undefined; winProbability: number | null | undefined; expectedValue: number | null | undefined; oddsSource?: "official" | "predicted" }) {
@@ -10,13 +10,13 @@ export function EvExplanationTooltip({ odds, winProbability, expectedValue, odds
   const calculatedProbability = typeof winProbability === "number" ? winProbability : null;
   const calculatedEv = typeof expectedValue === "number" && calculatedOdds !== null && calculatedProbability !== null ? expectedValue : null;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button type="button" className="inline-flex shrink-0 items-center text-current/80 hover:text-current focus:outline-none focus:ring-1 focus:ring-current rounded" aria-label="EV算出根拠を表示">
           <CircleHelp className="h-3.5 w-3.5" />
         </button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6} className="z-[80] max-w-[280px] border border-white/15 bg-[#101b2d] px-3 py-2.5 text-left text-[11px] leading-relaxed text-slate-100 shadow-xl">
+      </PopoverTrigger>
+      <PopoverContent side="top" sideOffset={6} className="z-[80] max-w-[280px] border border-white/15 bg-[#101b2d] px-3 py-2.5 text-left text-[11px] leading-relaxed text-slate-100 shadow-xl">
         <p className="font-bold text-cyan-200">EV（期待値）の算出根拠</p>
         {calculatedEv !== null && calculatedOdds !== null && calculatedProbability !== null ? <>
           <p className="mt-1 text-slate-300">計算式: （推定勝率 ÷ 100 × 単勝オッズ − 1）× 100</p>
@@ -27,7 +27,7 @@ export function EvExplanationTooltip({ odds, winProbability, expectedValue, odds
           <p className="mt-1 text-amber-100">EV未算出: {evStatus.reason}</p>
           <p className="mt-1 text-slate-400">不足データを補完してEVを推測することはありません。</p>
         </>}
-      </TooltipContent>
-    </Tooltip>
+      </PopoverContent>
+    </Popover>
   );
 }

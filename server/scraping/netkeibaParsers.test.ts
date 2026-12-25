@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ScrapeError } from "./netkeibaHttp";
-import { parseRaceList, parsePayouts, parseResultRows } from "./netkeibaParsers";
+import { parseRaceConditions, parseRaceList, parsePayouts, parseResultRows } from "./netkeibaParsers";
 
 const raceListHtml = `
 <dl class="RaceList_DataList">
@@ -93,5 +93,22 @@ describe("parsePayouts", () => {
 
   it("払戻テーブルが無い場合は空配列を返す", () => {
     expect(parsePayouts("<html></html>", "https://example.com")).toEqual([]);
+  });
+});
+
+describe("parseRaceConditions", () => {
+  const header = (body: string) => `<div class="RaceData01">10:00発走 / <span>ダ1200m</span>${body}</div>`;
+
+  it("中央の天候と略記の馬場状態を読む", () => {
+    expect(parseRaceConditions(header('/ <span class="Icon_Weather Weather02" title="曇"></span><span class="Item04"> 稍</span>'))).toEqual({ weather: "曇", trackCondition: "slightly_heavy" });
+  });
+
+  it("地方の「馬場:重」形式を読む", () => {
+    expect(parseRaceConditions(header('<span class="Item04">/ 馬場:重</span>')).trackCondition).toBe("heavy");
+    expect(parseRaceConditions(header('<span class="Item04">/ 馬場:不良</span>')).trackCondition).toBe("bad");
+  });
+
+  it("未発表は良と推測せず null にする", () => {
+    expect(parseRaceConditions(header('<span class="Item04">/ 馬場:−</span>'))).toEqual({ weather: null, trackCondition: null });
   });
 });

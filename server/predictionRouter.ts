@@ -243,6 +243,11 @@ export function calculateScore(
       weightScore = 3; // 微増は好調サイン
     }
   }
+  // 道悪は全馬共通の補正だけでは順位が変わらないため、馬格による差をつける。
+  if (entry.horseWeight && (trackCondition === "heavy" || trackCondition === "bad")) {
+    if (entry.horseWeight > 480) weightScore += 2;
+    else if (entry.horseWeight < 440) weightScore -= 2;
+  }
 
   // 8. 年齢スコア
   let ageScore = 0;

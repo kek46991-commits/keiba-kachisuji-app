@@ -9,7 +9,8 @@ import { entries, payouts, races } from "../../drizzle/schema";
 import { settlePendingConfirmedRaces } from "../resultSettlement";
 import { backfillPredictionsForConfirmedRaces } from "../predictionBackfill";
 import { upsertRaceEntryMaster } from "../raceEntryMaster";
-import { describeScrapeError, fetchHtml } from "./netkeibaHttp";
+import { getMinutesToRaceStart } from "../scheduled/fetchNarOdds";
+import { describeScrapeError, fetchHtml, isBlockStatus, ScrapeError } from "./netkeibaHttp";
 import { parsePayouts, parseResultRows } from "./netkeibaParsers";
 import { jstDate, type IngestIssue } from "./ingestRaceCards";
 
@@ -46,6 +47,12 @@ export async function ingestRaceResults(options: { days?: number; limit?: number
   result.targets = targets.length;
 
   for (const race of targets) {
+    const minutesToStart = getMinutesToRaceStart(race.raceDate, race.postTime);
+    // 発走前のレースに結果は無いため、アクセスしない。
+    if (minutesToStart !== null && minutesToStart > 0) {
+      result.pending += 1;
+      continue;
+    }
     if (!race.netkeibaRaceId) {
       result.errors.push({ scope: `result ${race.raceId}`, detail: "netkeibaRaceIdが未登録のため結果を取得できません" });
       continue;
@@ -114,6 +121,7 @@ export async function ingestRaceResults(options: { days?: number; limit?: number
       const detail = describeScrapeError(error);
       console.error(`[ingestRaceResults] ${race.raceId} 結果取得に失敗: ${detail}`);
       result.errors.push({ scope: `result ${race.raceId}`, detail });
+      if (error instanceof ScrapeError && isBlockStatus(error.status)) break;
     }
     await sleep(500);
   }

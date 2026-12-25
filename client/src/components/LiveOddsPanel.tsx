@@ -1,3 +1,4 @@
+import { formatHorseWeight, trackConditionLabel } from "@/lib/raceConditions";
 import { trpc } from "@/lib/trpc";
 
 export function useLiveOdds(raceId: string | null | undefined) {
@@ -11,7 +12,9 @@ export function LiveOddsPanel({ raceId }: { raceId: string | null | undefined })
   const { data, isError } = useLiveOdds(raceId);
   if (!raceId) return null;
 
-  const horses = data?.horses.filter(horse => horse.odds && horse.odds > 0) ?? [];
+  const hasOdds = data?.horses.some(horse => horse.odds && horse.odds > 0) ?? false;
+  const hasWeights = data?.horses.some(horse => horse.horseWeight) ?? false;
+  const horses = hasOdds || hasWeights ? data?.horses ?? [] : [];
   const fetchedAt = data?.fetchedAt
     ? new Date(data.fetchedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Tokyo" })
     : null;
@@ -22,17 +25,22 @@ export function LiveOddsPanel({ raceId }: { raceId: string | null | undefined })
         <h3 className="text-sm font-bold text-white">単勝オッズ（3分ごとに更新）</h3>
         <span className="text-[11px] text-gray-300">{fetchedAt ? `取得: ${fetchedAt}` : "取得待ち"}</span>
       </div>
+      <div className="flex flex-wrap gap-2 border-t px-4 py-2 text-xs text-gray-200" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
+        <span>馬場: <strong className="text-amber-200">{trackConditionLabel(data?.trackCondition) ?? "未発表"}</strong></span>
+        <span>天候: <strong>{data?.weather ?? "未発表"}</strong></span>
+        <span>馬体重: <strong>{hasWeights ? "発表済み" : "未発表"}</strong></span>
+      </div>
       {isError && <p className="px-4 py-2 text-xs text-red-300">オッズを読み込めませんでした。自動で再試行します。</p>}
-      {horses.length === 0 ? (
-        !isError && <p className="px-4 py-3 text-xs text-gray-400">オッズは未発表、または未取得です。</p>
-      ) : (
+      {!hasOdds && !isError && <p className="px-4 py-3 text-xs text-gray-400">オッズは未発表、または未取得です。</p>}
+      {horses.length > 0 && (
         <ul className="grid grid-cols-1 sm:grid-cols-2">
           {horses.map(horse => (
             <li key={horse.horseNumber} className="flex items-center gap-2 border-t px-4 py-1.5 text-xs" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
               <span className="w-5 shrink-0 text-right font-bold text-white">{horse.horseNumber}</span>
               <span className="min-w-0 flex-1 truncate text-gray-200">{horse.horseName}</span>
-              <span className="text-gray-400">{horse.popularity ? `${horse.popularity}人気` : ""}</span>
-              <span className="w-16 text-right font-mono font-bold" style={{ color: "#fbbf24" }}>{horse.odds!.toFixed(1)}倍</span>
+              <span className="shrink-0 text-[11px] text-gray-300">{hasWeights ? formatHorseWeight(horse.horseWeight, horse.horseWeightDiff) : ""}</span>
+              <span className="shrink-0 text-gray-400">{horse.popularity ? `${horse.popularity}人気` : ""}</span>
+              <span className="w-16 shrink-0 text-right font-mono font-bold" style={{ color: "#fbbf24" }}>{horse.odds && horse.odds > 0 ? `${horse.odds.toFixed(1)}倍` : "—"}</span>
             </li>
           ))}
         </ul>

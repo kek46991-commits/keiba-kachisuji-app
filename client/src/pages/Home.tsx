@@ -7,8 +7,10 @@ import { getResultWaitingRefetchInterval } from "@/lib/raceResultPolling";
 import { motion } from "framer-motion";
 import { Link } from "wouter";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Calendar, Trophy, MapPin, Clock, Zap, Eye, ExternalLink, Sparkles, Target, BookOpen, UserRound, NotebookText, MonitorPlay, AlertTriangle, TrendingDown, History } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, Trophy, MapPin, Clock, Zap, Eye, ExternalLink, Target, BookOpen, UserRound, NotebookText, MonitorPlay, AlertTriangle, TrendingDown, History } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { predictionPath } from "@/lib/nextRaces";
+import { NextRaceBoard } from "@/components/NextRaceBoard";
 import { HeroLiveSummary } from "@/components/HeroLiveSummary";
 import { LatestPredictionsSection } from "@/components/LatestPredictionsSection";
 import { formatRecoveryRate, formatSignedYen, formatYen, hitStatusLabel } from "@shared/settlementDisplay";
@@ -179,27 +181,25 @@ function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
         >
-          <span className="luxury-eyebrow"><Sparkles className="h-3.5 w-3.5" /> PRECISION RACING INTELLIGENCE</span>
           <h1 className="luxury-hero-title">
-            <span>DATA × JUDGEMENT × VALUE</span>
+            <span>中央・地方のAI競馬予想</span>
             Keiba de GO!
           </h1>
           <p>
-            公式データと多角的なAI解析で、レースごとの期待値を可視化。
-            本線を絞り、無駄な重複を避けた予想判断を支えます。
+            オッズ・馬体重・馬場状態から、レースごとの勝率と期待値を計算します。
           </p>
           <div className="flex gap-3 flex-wrap mt-7 justify-center md:justify-start">
             <Link
               href="/predictions"
               className="gold-button transition-transform duration-150 active:scale-97"
             >
-              今日の予想を見る <span aria-hidden="true">→</span>
+              中央競馬の予想 <span aria-hidden="true">→</span>
             </Link>
             <Link
-              href="/#calendar"
+              href="/nar-predictions"
               className="gold-button gold-button--ghost transition-transform duration-150 active:scale-97"
             >
-              レースカレンダーへ
+              地方競馬の予想
             </Link>
           </div>
           <HeroLiveSummary />
@@ -210,20 +210,9 @@ function HeroSection() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, delay: 0.12, ease: [0.23, 1, 0.32, 1] }}
         >
-          <div className="luxury-orbit" />
-          <div className="hero-race-glow" aria-hidden="true" />
-          <img
-            src="/manus-storage/keiba-hero-gold-jockey_7b6ecc4a.png"
-            alt="黄金の光をまとって疾走する競走馬と騎手"
-            className="hero-race-figure"
-          />
-          <div className="hero-race-seal" aria-hidden="true">
-            <Trophy className="h-5 w-5" strokeWidth={1.25} />
-          </div>
-          <div className="absolute bottom-3 text-center text-[10px] tracking-[0.18em] luxury-gold">READ THE RACE. KEEP THE EDGE.</div>
+          <NextRaceBoard />
         </motion.div>
       </div>
-      <div className="luxury-scroll-cue">SCROLL TO EXPLORE</div>
     </section>
   );
 }
@@ -722,7 +711,7 @@ function AnaUmaAlertSection() {
           {/* 予想ページへのリンク */}
           <div className="mt-4 text-center">
             <Link
-              href={`/nar-predictions?date=${alert.raceId?.slice(0, 4)}-${alert.raceId?.slice(4, 6)}-${alert.raceId?.slice(6, 8)}&venue=${alert.venueName}&race=${alert.raceNumber}`}
+              href={predictionPath(alert)}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg transition-all active:scale-97"
               style={{ backgroundColor: colors.badge, color: "#ffffff" }}
             >
@@ -1224,13 +1213,13 @@ export default function Home() {
       />
       <Navbar />
       <HeroSection />
+      <NavigationCardsSection />
       <AnaUmaAlertSection />
       <LatestRacePredictionsSection />
       <HomeCalendarSection />
       <ThisWeekRacesSection />
       <FinishedRacesSection />
       <HitRateSection />
-      <NavigationCardsSection />
       <PickupNewsSection />
       <CtaSection />
     </div>

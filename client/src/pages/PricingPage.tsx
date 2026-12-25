@@ -4,7 +4,8 @@ import Navbar from "@/components/Navbar";
 import PageHead from "@/components/PageHead";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
+import { useLocation } from "wouter";
+import { isLoginAvailable, startLogin } from "@/const";
 
 // 機能比較データ
 const FEATURE_CATEGORIES = [
@@ -67,15 +68,14 @@ export default function PricingPage() {
   const { openCheckout, startTrial, status, isPremium } = useSubscription();
   const { isAuthenticated } = useAuth();
 
-  const handleFreePlan = () => {
-    if (!isAuthenticated) {
-      startLogin();
-    }
-  };
+  const [, setLocation] = useLocation();
+
+  const handleFreePlan = () => setLocation("/predictions");
 
   const handlePremiumPlan = () => {
     if (!isAuthenticated) {
-      startLogin();
+      if (isLoginAvailable) startLogin();
+      else setLocation("/access-pass");
       return;
     }
     if (status === "none") {
@@ -189,7 +189,7 @@ export default function PricingPage() {
                 color: "#e2e8f0",
               }}
             >
-              {isAuthenticated ? "現在のプラン" : "無料で始める"}
+              予想を見る
             </button>
           </motion.div>
 

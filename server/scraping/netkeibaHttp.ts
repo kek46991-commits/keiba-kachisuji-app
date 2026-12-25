@@ -24,12 +24,57 @@ export class ScrapeError extends Error {
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
+/** 取得元がアクセスを制限しているときのHTTPステータスか。 */
+export function isBlockStatus(status: number | null): boolean {
+  return status === 403 || status === 429 || status === 503;
+}
+
 /** Retry-After は秒数またはHTTP日付で返る。 */
 export function parseRetryAfterMs(value: string | null, now = Date.now()): number | null {
   if (!value) return null;
   const seconds = Number(value);
   const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
   return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
+
+const MIN_REQUEST_GAP_MS = Number(process.env.SCRAPE_MIN_GAP_MS ?? "1000");
+const BLOCK_PAUSE_MS = 6 * 60 * 1000;
+const MAX_BLOCK_PAUSE_MS = 60 * 60 * 1000;
+
+let nextRequestAt = 0;
+let blockedUntil = 0;
+let blockedStatus: number | null = null;
+let consecutiveBlocks = 0;
+
+export function resetRequestGate() {
+  nextRequestAt = 0;
+  blockedUntil = 0;
+  blockedStatus = null;
+  consecutiveBlocks = 0;
+}
+
+function assertNotBlocked(url: string) {
+  const remaining = blockedUntil - Date.now();
+  if (remaining > 0) {
+    throw new ScrapeError("http_error", url, `取得元の制限(HTTP ${blockedStatus})により休止中です`, blockedStatus, remaining);
+  }
+}
+
+/** 出馬表・オッズ・結果の取得が重なっても、全体で一定間隔を空けて1件ずつ送る。 */
+async function waitForRequestSlot(url: string) {
+  assertNotBlocked(url);
+  const now = Date.now();
+  const slot = Math.max(now, nextRequestAt);
+  nextRequestAt = slot + MIN_REQUEST_GAP_MS;
+  if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
+  assertNotBlocked(url);
+}
+
+function pauseAfterBlock(status: number, retryAfterMs: number | null) {
+  consecutiveBlocks += 1;
+  const backoff = Math.min(BLOCK_PAUSE_MS * 2 ** (consecutiveBlocks - 1), MAX_BLOCK_PAUSE_MS);
+  blockedStatus = status;
+  blockedUntil = Date.now() + Math.max(backoff, retryAfterMs ?? 0);
 }
 
 export async function fetchHtml(url: string, options: { referer?: string; timeoutMs?: number } = {}): Promise<string> {
@@ -40,6 +85,7 @@ export async function fetchHtml(url: string, options: { referer?: string; timeou
   };
   if (options.referer) headers.Referer = options.referer;
 
+  await waitForRequestSlot(url);
   let response: Response;
   try {
     response = await fetch(url, { headers, signal: AbortSignal.timeout(options.timeoutMs ?? 20000) });
@@ -48,8 +94,11 @@ export async function fetchHtml(url: string, options: { referer?: string; timeou
   }
 
   if (!response.ok) {
-    throw new ScrapeError("http_error", url, `HTTP ${response.status} ${response.statusText}`, response.status, parseRetryAfterMs(response.headers.get("retry-after")));
+    const retryAfterMs = parseRetryAfterMs(response.headers.get("retry-after"));
+    if (isBlockStatus(response.status)) pauseAfterBlock(response.status, retryAfterMs);
+    throw new ScrapeError("http_error", url, `HTTP ${response.status} ${response.statusText}`, response.status, retryAfterMs);
   }
+  consecutiveBlocks = 0;
 
   const body = await response.text();
   if (body.trim() === "") {

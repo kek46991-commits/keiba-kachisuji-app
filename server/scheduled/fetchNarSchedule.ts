@@ -7,6 +7,7 @@ import { Request, Response } from "express";
 import { getDb } from "../db";
 import { raceSchedules } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
+import { fetchHtml } from "../scraping/netkeibaHttp";
 
 interface NarScheduleEntry {
   venue: string;
@@ -23,18 +24,8 @@ async function scrapeNarMonthlySchedule(year: number, month: number): Promise<Na
   
   console.log(`[fetchNarSchedule] Fetching: ${url}`);
   
-  const headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Accept-Language": "ja,en-US;q=0.9",
-  };
-
   try {
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
-    if (!res.ok) {
-      console.warn(`[fetchNarSchedule] HTTP ${res.status}`);
-      return [];
-    }
-    const html = await res.text();
+    const html = await fetchHtml(url);
     console.log(`[fetchNarSchedule] HTML length: ${html.length}`);
 
     // パターン: kaisai_date=YYYYMMDD...JyoName

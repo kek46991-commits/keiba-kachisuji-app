@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { startLogin } from "@/const";
+import { isLoginAvailable, startLogin } from "@/const";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -61,7 +61,7 @@ export default function AuthError() {
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
-          {errorInfo.canRetry && (
+          {errorInfo.canRetry && isLoginAvailable && (
             <Button
               onClick={() => startLogin()}
               className="bg-cyan-500 hover:bg-cyan-600 text-white gap-2"

@@ -6,7 +6,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "../db";
 import { entries, races } from "../../drizzle/schema";
-import { describeScrapeError, fetchHtml, ScrapeError } from "./netkeibaHttp";
+import { describeScrapeError, fetchHtml, isBlockStatus, ScrapeError } from "./netkeibaHttp";
 import { jstDate } from "./ingestRaceCards";
 import { getMinutesToRaceStart } from "../scheduled/fetchNarOdds";
 import { isForecastOdds, parseNetkeibaNarOddsApi, parseNetkeibaOddsApi, type ParsedOdds } from "./oddsParsers";
@@ -24,7 +24,6 @@ export type IngestRaceOddsResult = {
   blocked: { status: number; retryAfterMs: number | null } | null;
 };
 
-const BLOCK_STATUSES = new Set([403, 429, 503]);
 /** 発走時刻の遅れに備え、発走後もしばらくは確定オッズを取りに行く。 */
 const AFTER_START_MINUTES = 10;
 
@@ -104,7 +103,7 @@ export async function ingestRaceOdds(options: {
       const detail = describeScrapeError(error);
       console.error(`[ingestRaceOdds] ${race.raceId} オッズ取得に失敗: ${detail}`);
       result.errors.push({ scope: `${race.organizer} odds ${race.raceId}`, detail });
-      if (error instanceof ScrapeError && error.status !== null && BLOCK_STATUSES.has(error.status)) {
+      if (error instanceof ScrapeError && error.status !== null && isBlockStatus(error.status)) {
         result.blocked = { status: error.status, retryAfterMs: error.retryAfterMs };
         break;
       }

@@ -3,7 +3,9 @@ import { Badge } from '@/components/ui/badge';
 import { trpc } from '@/lib/trpc';
 import Navbar from '@/components/Navbar';
 import { formatRecoveryRate, formatYen, hitStatusLabel } from '@shared/settlementDisplay';
+import { predictionPath, raceResultPath } from '@/lib/nextRaces';
 import { useMemo } from 'react';
+import { Link } from 'wouter';
 
 export default function TodaysPredictions() {
   const { data: races, isLoading } = trpc.raceData.getThisWeekend.useQuery();
@@ -68,7 +70,9 @@ export default function TodaysPredictions() {
                   {dayRaces.map((race) => {
                     const settlement = settlementByRace.get(race.raceId);
                     return (
-                    <Card key={race.raceId} className="border-0 transition-all duration-150 hover:scale-[1.01] cursor-pointer"
+                    <Link key={race.raceId} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9a84c]"
+                      href={race.status === 'upcoming' || race.status === 'entries_confirmed' ? predictionPath(race) : raceResultPath(race)}>
+                    <Card className="h-full border-0 transition-all duration-150 hover:scale-[1.01]"
                       style={{ backgroundColor: 'rgba(201,168,76,0.04)', border: '1px solid rgba(201,168,76,0.15)' }}>
                       <CardHeader className="pb-2">
                         <div className="flex items-center justify-between">
@@ -131,6 +135,7 @@ export default function TodaysPredictions() {
                         )}
                       </CardContent>
                     </Card>
+                    </Link>
                     );
                   })}
                 </div>

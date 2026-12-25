@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useSearch } from "wouter";
 import { applyLiveOdds } from "@/lib/liveOdds";
+import { useRerunOnConditionChange } from "@/lib/raceConditions";
 import { publicOddsPublicationNotice } from "@/lib/publicOddsPublication";
 import { LiveOddsPanel, useLiveOdds } from "@/components/LiveOddsPanel";
 import { trpc } from "@/lib/trpc";
@@ -377,7 +378,7 @@ function NarRacePredictionView({
   );
 
   // 穴馬分析データ
-  const { data: anaUmaData } = trpc.anaUma.analyzeRace.useQuery(
+  const { data: anaUmaData, refetch: refetchAnaUma } = trpc.anaUma.analyzeRace.useQuery(
     { raceId, venue, surface, distance, raceNumber, raceDate, raceName },
     { enabled: !!raceId, staleTime: 5 * 60 * 1000, retry: 1 }
   );
@@ -398,6 +399,10 @@ function NarRacePredictionView({
   const savedLongshotTicket = formatTicketTextsForDisplay(parseTicket(savedTicketSets?.find(ticket => ticket.strategy === "longshot")?.ticketData));
 
   const { data: liveOdds } = useLiveOdds(raceId);
+  const liveHorses = liveOdds?.horses;
+  useEffect(() => {
+    if (raceId && liveHorses) void refetchAnaUma();
+  }, [raceId, liveHorses, liveOdds?.trackCondition, liveOdds?.weather, refetchAnaUma]);
   const liveResults = useMemo(
     () => applyLiveOdds(runPrediction.data?.results ?? [], liveOdds?.horses),
     [runPrediction.data?.results, liveOdds?.horses],
@@ -425,6 +430,13 @@ function NarRacePredictionView({
       paddockData: validPaddock.length > 0 ? validPaddock : undefined,
     });
   };
+
+  useRerunOnConditionChange(
+    liveOdds?.conditionsChangedAt,
+    runPrediction.submittedAt || existingPrediction?.prediction?.predictedAt,
+    runPrediction.isPending,
+    handleRunPrediction,
+  );
 
   // 既存予想がない場合、自動的に予想を実行する
   useEffect(() => {
