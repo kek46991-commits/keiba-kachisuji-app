@@ -109,7 +109,9 @@ async function upsertEntries(db: Db, raceId: string, raceName: string, parsed: A
       .where(and(eq(entries.raceId, raceId), eq(entries.horseNumber, entry.horseNumber)))
       .limit(1);
     if (existing.length > 0) {
-      await db.update(entries).set(values).where(eq(entries.id, existing[0]!.id));
+      // オッズAPIで取得済みの値を空で上書きしない。
+      const { odds, popularity, ...card } = values;
+      await db.update(entries).set({ ...card, ...(odds ? { odds } : {}), ...(popularity ? { popularity } : {}) }).where(eq(entries.id, existing[0]!.id));
     } else {
       await db.insert(entries).values({ raceId, horseNumber: entry.horseNumber, ...values });
     }
@@ -185,7 +187,9 @@ export async function ingestRaceCards(options: {
       const shutubaUrl = `${base}/race/shutuba.html?race_id=${item.netkeibaRaceId}`;
       try {
         const html = await fetchHtml(shutubaUrl, { referer: `${base}/top/race_list.html` });
-        const parsed = parseShutuba(html, shutubaUrl);
+        // 発売前の出馬表にはnetkeibaの予想オッズが載るため、当日以降のオッズはオッズAPIだけから保存する。
+        const isPast = raceDate < jstDate(0);
+        const parsed = parseShutuba(html, shutubaUrl).map((entry) => (isPast ? entry : { ...entry, odds: null, popularity: null }));
         if (parsed.length === 0) {
           // 出馬表が未発表の状態。エラーではないので件数のみ記録する。
           result.entryPagesEmpty += 1;

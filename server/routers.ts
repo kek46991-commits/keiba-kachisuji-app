@@ -17,6 +17,7 @@ import { encyclopediaRouter } from "./encyclopediaRouter";
 import { dashboardRouter } from "./dashboardRouter";
 import { jraVanUploadRouter } from "./jraVanUploadRouter";
 import { heroAlertRouter } from "./heroAlertRouter";
+import { liveOddsRouter } from "./liveOddsRouter";
 import { authorizedDataSourceRouter } from "./authorizedDataSourceRouter";
 import { syntheticPredictionRouter } from "./syntheticPredictionRouter";
 import { accessPassRouter } from "./access/accessPassRouter";
@@ -37,6 +38,7 @@ export const appRouter = router({
   accessPass: accessPassRouter,
   newsletter: newsletterRouter,
   raceData: raceDataRouter,
+  liveOdds: liveOddsRouter,
   news: newsRouter,
   schedule: scheduleRouter,
   csvUpload: csvUploadRouter,

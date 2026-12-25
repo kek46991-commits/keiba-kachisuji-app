@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseNarOfficialOdds, parseNetkeibaOddsApi } from "./oddsParsers";
+import { isForecastOdds, parseNetkeibaNarOddsApi, parseNetkeibaOddsApi } from "./oddsParsers";
 
 describe("parseNetkeibaOddsApi", () => {
   it("単勝オッズと人気を馬番順に返す", () => {
@@ -27,34 +27,31 @@ describe("parseNetkeibaOddsApi", () => {
   });
 });
 
-describe("parseNarOfficialOdds", () => {
-  const html = `
-    <tr class="tBorder">
-      <td rowspan="5" class="courseNum course_01"> 1</td>
-      <td rowspan="5" class="horseNum">1</td>
-      <td colspan="3"><a class="horseName">リケアルンバ</a></td>
-      <td class="odds_weight" rowspan="2"> 12.3 <br>(4人気)</td>
-    </tr>
-    <tr class="tBorder">
-      <td rowspan="5" class="courseNum course_02"> 2</td>
-      <td rowspan="5" class="horseNum">2</td>
-      <td colspan="3"><a class="horseName">テストホース</a></td>
-      <td class="odds_weight" rowspan="2"> 1.8 <br>(1人気)</td>
-    </tr>
-  `;
+describe("isForecastOdds", () => {
+  it("発売前の予想オッズだけを検出する", () => {
+    expect(isForecastOdds(JSON.stringify({ status: "OK", odds_status: "yoso", ary_odds: { KettoNum: { "2023106645": { Odds: "3.0", Ninki: 1 } } } }))).toBe(true);
+    expect(isForecastOdds(JSON.stringify({ status: "yoso", data: {} }))).toBe(true);
+    expect(isForecastOdds(JSON.stringify({ status: "OK", odds_status: "real" }))).toBe(false);
+    expect(isForecastOdds(JSON.stringify({ status: "middle" }))).toBe(false);
+    expect(isForecastOdds("<html>")).toBe(false);
+  });
+});
 
-  it("馬番ごとの単勝オッズと人気を取り出す", () => {
-    expect(parseNarOfficialOdds(html)).toEqual([
-      { horseNumber: 1, odds: 12.3, popularity: 4 },
-      { horseNumber: 2, odds: 1.8, popularity: 1 },
+describe("parseNetkeibaNarOddsApi", () => {
+  it("単勝オッズと人気を馬番順に返し、未発表の馬は除く", () => {
+    const body = JSON.stringify({
+      status: "OK",
+      ary_odds: { "02": { Odds: "3.8", Ninki: 1 }, "01": { Odds: "14.6", Ninki: 8 }, "03": { Odds: "0.0", Ninki: 0 }, "04": { Odds: "---.-", Ninki: "" } },
+    });
+    expect(parseNetkeibaNarOddsApi(body)).toEqual([
+      { horseNumber: 1, odds: 14.6, popularity: 8 },
+      { horseNumber: 2, odds: 3.8, popularity: 1 },
     ]);
   });
 
-  it("未発表（空欄や0.0）は取り込まない", () => {
-    const pending = `
-      <tr><td class="horseNum">1</td><td class="odds_weight"> </td></tr>
-      <tr><td class="horseNum">2</td><td class="odds_weight">0.0 (1人気)</td></tr>
-    `;
-    expect(parseNarOfficialOdds(pending)).toEqual([]);
+  it("オッズの無いレスポンスでは空配列を返す", () => {
+    expect(parseNetkeibaNarOddsApi(JSON.stringify({ status: "NG" }))).toEqual([]);
+    expect(parseNetkeibaNarOddsApi("null")).toEqual([]);
+    expect(parseNetkeibaNarOddsApi("<html>error</html>")).toEqual([]);
   });
 });
