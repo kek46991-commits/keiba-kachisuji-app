@@ -254,10 +254,15 @@ function RacePredictionView({ date, venue, raceNumber }: { date: string; venue: 
   const raceId = existing?.race?.raceId ?? null;
 
   // 穴馬分析データ
-  const { data: anaUmaData } = trpc.anaUma.analyzeRace.useQuery(
+  const { data: anaUmaData, refetch: refetchAnaUma } = trpc.anaUma.analyzeRace.useQuery(
     { raceId: raceId! },
     { enabled: !!raceId, staleTime: 5 * 60 * 1000, retry: 1 }
   );
+  const { data: liveOdds } = useLiveOdds(raceId);
+  const liveHorses = liveOdds?.horses;
+  useEffect(() => {
+    if (raceId && liveHorses) void refetchAnaUma();
+  }, [raceId, liveHorses, refetchAnaUma]);
 
   // 予想実行ミューテーション
   const runPrediction = trpc.prediction.runPrediction.useMutation({

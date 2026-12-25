@@ -821,7 +821,7 @@ function NarRacePredictionView({
                 <h3 className="text-sm font-bold text-white">データ上位馬3頭</h3>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                {runPrediction.data.results.slice(0, 3).map((result, idx) => {
+                {liveResults.slice(0, 3).map((result, idx) => {
                   const ratingColor = idx === 0 ? "#ffa500" : idx === 1 ? "#60a5fa" : "#22c55e";
                   const maxScore = runPrediction.data!.results[0]?.totalScore || 1;
                   const scorePercent = Math.round((result.totalScore / maxScore) * 100);
@@ -839,7 +839,7 @@ function NarRacePredictionView({
                         <span className="text-[10px] text-gray-400">EV {result.expectedValue !== null && result.expectedValue !== undefined ? `${result.expectedValue >= 0 ? "+" : ""}${result.expectedValue.toFixed(0)}%` : "未算出"}</span>
                       </div>
                       <div className="flex justify-between items-center mt-1">
-                        <span className="text-[10px] text-gray-500">単勝{result.odds || "-"}倍</span>
+                        <span className="text-[10px] text-gray-500">{result.odds ? `${result.oddsSource === "official" ? "単勝" : "予想"} ${result.odds}倍` : "単勝 -"}</span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold" style={{ color: result.expectedValue === null || result.expectedValue === undefined ? "#6b7280" : result.expectedValue >= 0 ? "#22c55e" : "#ef4444" }}>
                           {result.expectedValue !== null && result.expectedValue !== undefined && result.expectedValue < 0 && <AlertTriangle className="h-3 w-3" aria-label="EVがマイナス" />}
                           EV {result.expectedValue !== null && result.expectedValue !== undefined ? `${result.expectedValue >= 0 ? "+" : ""}${result.expectedValue.toFixed(1)}%` : "未算出"}<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource={result.oddsSource} />
