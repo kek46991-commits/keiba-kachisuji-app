@@ -9,18 +9,28 @@ export class ScrapeError extends Error {
   readonly kind: ScrapeFailureKind;
   readonly url: string;
   readonly status: number | null;
+  readonly retryAfterMs: number | null;
 
-  constructor(kind: ScrapeFailureKind, url: string, message: string, status: number | null = null) {
+  constructor(kind: ScrapeFailureKind, url: string, message: string, status: number | null = null, retryAfterMs: number | null = null) {
     super(message);
     this.name = "ScrapeError";
     this.kind = kind;
     this.url = url;
     this.status = status;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+/** Retry-After は秒数またはHTTP日付で返る。 */
+export function parseRetryAfterMs(value: string | null, now = Date.now()): number | null {
+  if (!value) return null;
+  const seconds = Number(value);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
+}
 
 export async function fetchHtml(url: string, options: { referer?: string; timeoutMs?: number } = {}): Promise<string> {
   const headers: Record<string, string> = {
@@ -38,7 +48,7 @@ export async function fetchHtml(url: string, options: { referer?: string; timeou
   }
 
   if (!response.ok) {
-    throw new ScrapeError("http_error", url, `HTTP ${response.status} ${response.statusText}`, response.status);
+    throw new ScrapeError("http_error", url, `HTTP ${response.status} ${response.statusText}`, response.status, parseRetryAfterMs(response.headers.get("retry-after")));
   }
 
   const body = await response.text();

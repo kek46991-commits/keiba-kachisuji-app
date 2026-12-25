@@ -5,7 +5,7 @@
 import type { Request, Response } from "express";
 import { ingestRaceCards, jstDate, type Organizer } from "./ingestRaceCards";
 import { ingestRaceResults } from "./ingestRaceResults";
-import { ingestRaceOdds } from "./ingestRaceOdds";
+import { getOddsUpdateStatus, runOddsUpdate } from "./oddsUpdater";
 import { getLastIngestionRun, getStartupProgress, isIngestionRunning, runIngestion } from "./ingestionScheduler";
 
 function parseOrganizers(value: unknown): Organizer[] {
@@ -53,7 +53,8 @@ export async function ingestRaceOddsHandler(req: Request, res: Response) {
   try {
     const dates = parseDates(req.body?.dates ?? req.body?.date);
     const raceIds = Array.isArray(req.body?.raceIds) ? (req.body.raceIds as unknown[]).filter((id): id is string => typeof id === "string") : undefined;
-    const result = await ingestRaceOdds({ dates, raceIds });
+    const result = await runOddsUpdate({ dates, raceIds });
+    if (!result) return res.status(409).json({ success: false, error: "オッズ取得を実行できませんでした（実行中・休止中・エラー）", status: getOddsUpdateStatus() });
     return res.status(result.errors.length > 0 ? 207 : 200).json({ success: result.errors.length === 0, result });
   } catch (error) {
     console.error("[ingestRaceOdds] 予期しないエラー:", error);
@@ -67,5 +68,5 @@ export async function runIngestionHandler(_req: Request, res: Response) {
 }
 
 export function ingestionStatusHandler(_req: Request, res: Response) {
-  return res.json({ running: isIngestionRunning(), lastRun: getLastIngestionRun(), startup: getStartupProgress() });
+  return res.json({ running: isIngestionRunning(), lastRun: getLastIngestionRun(), startup: getStartupProgress(), odds: getOddsUpdateStatus() });
 }

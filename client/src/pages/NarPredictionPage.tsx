@@ -1,5 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useSearch } from "wouter";
+import { applyLiveOdds } from "@/lib/liveOdds";
+import { publicOddsPublicationNotice } from "@/lib/publicOddsPublication";
+import { LiveOddsPanel, useLiveOdds } from "@/components/LiveOddsPanel";
 import { trpc } from "@/lib/trpc";
 import { ArrowLeft, Target, Loader2, Calendar, MapPin, ChevronRight, Zap, TrendingUp, AlertTriangle, CheckCircle2, Sparkles } from "lucide-react";
 import { PredictionTableFilters, type PredictionMarkFilter, type PredictionSortKey } from "@/components/PredictionTableFilters";
@@ -394,9 +397,14 @@ function NarRacePredictionView({
   const savedScoreTicket = formatTicketTextsForDisplay(buildSavedScoreReferenceTicket(parseTicket(savedTicketSets?.find(ticket => ticket.strategy === "score")?.ticketData ?? existingPrediction?.prediction?.recommendedBets), existingPrediction?.prediction));
   const savedLongshotTicket = formatTicketTextsForDisplay(parseTicket(savedTicketSets?.find(ticket => ticket.strategy === "longshot")?.ticketData));
 
+  const { data: liveOdds } = useLiveOdds(raceId);
+  const liveResults = useMemo(
+    () => applyLiveOdds(runPrediction.data?.results ?? [], liveOdds?.horses),
+    [runPrediction.data?.results, liveOdds?.horses],
+  );
+
   const visibleResults = useMemo(() => {
-    const raw = runPrediction.data?.results ?? [];
-    return [...raw]
+    return [...liveResults]
       .filter(result => (result.winProbability ?? 0) >= minWinProbability)
       .filter(result => minExpectedValue === -9999 || (result.expectedValue ?? -Infinity) >= minExpectedValue)
       .filter(result => markFilter === "all" || (markFilter === "top3" ? ["◎", "○", "▲"].includes(result.rating) : ["◎", "○", "▲", "△"].includes(result.rating)))
@@ -406,7 +414,7 @@ function NarRacePredictionView({
         if (sortBy === "odds") return (a.odds ?? Infinity) - (b.odds ?? Infinity);
         return b.totalScore - a.totalScore;
       });
-  }, [runPrediction.data?.results, sortBy, minWinProbability, minExpectedValue, markFilter]);
+  }, [liveResults, sortBy, minWinProbability, minExpectedValue, markFilter]);
 
   const handleRunPrediction = () => {
     const validPaddock = paddockData.filter(p => 
@@ -442,6 +450,8 @@ function NarRacePredictionView({
       </div>
 
       <div className="max-w-4xl mx-auto px-4 py-6">
+        <LiveOddsPanel raceId={raceId} />
+
         {/* ローディング */}
         {loadingExisting && (
           <div className="flex flex-col items-center justify-center py-12">
@@ -510,7 +520,7 @@ function NarRacePredictionView({
               </div>
             )}
 
-            {/* DB保存済み出馬表。過去市場オッズは公開用の許諾確認前には表示しない。 */}
+            {/* DB保存済み出馬表 */}
             {existingPrediction.entries && existingPrediction.entries.length > 0 && (
               <div className="rounded-lg overflow-hidden" style={{ border: "1px solid rgba(255,255,255,0.08)" }}>
                 <div className="px-4 py-2 flex items-center gap-2" style={{ backgroundColor: "rgba(255,255,255,0.03)" }}>
@@ -561,7 +571,7 @@ function NarRacePredictionView({
                   </table>
                 </div>
                 <p className="border-t px-4 py-2 text-[10px] text-amber-100" style={{ borderColor: "rgba(255,255,255,0.08)", backgroundColor: "rgba(245,158,11,0.06)" }}>
-                  保存済みの市場オッズ・人気は公開しません。下の「最新データで再予想する」から、能力スコアに基づく予想オッズと通常買い目を作成できます。
+                  下の「最新データで再予想する」から、最新データに基づく予想と買い目を作成できます。
                 </p>
               </div>
             )}
@@ -651,10 +661,10 @@ function NarRacePredictionView({
           </div>
         )}
 
-        {runPrediction.data?.success && runPrediction.data.results.length > 0 && (
+        {runPrediction.data?.success && liveResults.some(result => result.oddsSource !== "official") && (
           <div className="rounded-lg p-3 mb-4 text-xs text-amber-100" style={{ backgroundColor: "rgba(245,158,11,0.10)", border: "1px solid rgba(245,158,11,0.28)" }}>
             <AlertTriangle className="mr-1.5 inline h-3.5 w-3.5 text-amber-300" />
-            現在のオッズは能力スコアから算出した予想オッズです。公式オッズではないため、EV・市場シグナル・トリガミ判定は算出しません。
+            {publicOddsPublicationNotice}
           </div>
         )}
 
@@ -663,7 +673,7 @@ function NarRacePredictionView({
           <div className="space-y-6">
             {/* 本命ヘッダーカード */}
             {(() => {
-              const top = runPrediction.data.results[0];
+              const top = liveResults[0];
               return top ? (
                 <div className="rounded-lg p-4" style={{ background: "linear-gradient(135deg, rgba(255,165,0,0.08) 0%, rgba(255,100,0,0.04) 100%)", border: "1px solid rgba(255,165,0,0.3)" }}>
                   <div className="flex items-center justify-between">
@@ -674,7 +684,7 @@ function NarRacePredictionView({
                     <div className="text-right">
                       <div className="flex items-center gap-3">
                         <div className="text-center">
-                          <p className="text-[10px] text-gray-400">予想オッズ</p>
+                          <p className="text-[10px] text-gray-400">{top.oddsSource === "official" ? "単勝オッズ" : "予想オッズ"}</p>
                           <p className="text-sm font-bold text-white">{top.odds ? `${top.odds}倍` : "-"}</p>
                         </div>
                         <div className="text-center">
@@ -690,7 +700,7 @@ function NarRacePredictionView({
                         <div className="text-center">
                           <p className="text-[10px] text-gray-400">EV（期待値）</p>
                           <p className="flex items-center justify-center gap-1 text-sm font-bold" style={{ color: top.expectedValue === null || top.expectedValue === undefined ? "#6b7280" : top.expectedValue >= 0 ? "#22c55e" : "#ef4444" }}>
-                            {top.expectedValue !== null && top.expectedValue !== undefined ? <>{top.expectedValue < 0 && <AlertTriangle className="h-3.5 w-3.5" aria-label="EVがマイナス" />}{`${top.expectedValue >= 0 ? "+" : ""}${top.expectedValue.toFixed(1)}%`}</> : "未算出"}<EvExplanationTooltip odds={top.odds} winProbability={top.winProbability} expectedValue={top.expectedValue} oddsSource="predicted" />
+                            {top.expectedValue !== null && top.expectedValue !== undefined ? <>{top.expectedValue < 0 && <AlertTriangle className="h-3.5 w-3.5" aria-label="EVがマイナス" />}{`${top.expectedValue >= 0 ? "+" : ""}${top.expectedValue.toFixed(1)}%`}</> : "未算出"}<EvExplanationTooltip odds={top.odds} winProbability={top.winProbability} expectedValue={top.expectedValue} oddsSource={top.oddsSource} />
                           </p>
                         </div>
                       </div>
@@ -743,7 +753,7 @@ function NarRacePredictionView({
                       <th className="px-1 py-2 text-center text-gray-500 font-medium w-8">斤量</th>
                       <th className="px-1.5 py-2 text-left text-gray-500 font-medium">騎手</th>
                       <th className="px-1 py-2 text-center text-gray-500 font-medium w-20">総合スコア</th>
-                      <th className="px-1.5 py-2 text-right text-gray-500 font-medium">予想オッズ</th>
+                      <th className="px-1.5 py-2 text-right text-gray-500 font-medium">単勝オッズ</th>
                       <th className="px-1.5 py-2 text-right text-gray-500 font-medium">勝率</th>
                       <th className="px-1.5 py-2 text-right text-gray-500 font-medium">EV</th>
                     </tr>
@@ -786,15 +796,15 @@ function NarRacePredictionView({
                             </div>
                           </td>
                           <td className="px-1.5 py-2 text-right font-mono" style={{ color: result.odds ? "#fbbf24" : "#6b7280" }}>
-                            {result.odds ? `${result.odds}倍` : "---"}
+                            {result.odds ? `${result.oddsSource === "official" ? "" : "予想 "}${result.odds}倍` : "---"}
                           </td>
                           <td className="px-1.5 py-2 text-right font-bold" style={{ color: "#67e8f9" }}>
                             {Number(result.winProbability ?? 0).toFixed(1)}%
                           </td>
                           <td className="px-1.5 py-2 text-right font-bold">
                             {result.expectedValue !== null && result.expectedValue !== undefined
-                              ? <span className="inline-flex items-center justify-end gap-1" style={{ color: result.expectedValue >= 0 ? "#22c55e" : "#ef4444" }}>{result.expectedValue < 0 && <AlertTriangle className="h-3.5 w-3.5" aria-label="EVがマイナス" />}{`${result.expectedValue >= 0 ? "+" : ""}${result.expectedValue.toFixed(1)}%`}<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource="predicted" /></span>
-                              : <span className="inline-flex items-center justify-end gap-1 text-gray-500">未算出<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource="predicted" /></span>}
+                              ? <span className="inline-flex items-center justify-end gap-1" style={{ color: result.expectedValue >= 0 ? "#22c55e" : "#ef4444" }}>{result.expectedValue < 0 && <AlertTriangle className="h-3.5 w-3.5" aria-label="EVがマイナス" />}{`${result.expectedValue >= 0 ? "+" : ""}${result.expectedValue.toFixed(1)}%`}<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource={result.oddsSource} /></span>
+                              : <span className="inline-flex items-center justify-end gap-1 text-gray-500">未算出<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource={result.oddsSource} /></span>}
                           </td>
                         </tr>
                       );
@@ -832,7 +842,7 @@ function NarRacePredictionView({
                         <span className="text-[10px] text-gray-500">単勝{result.odds || "-"}倍</span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold" style={{ color: result.expectedValue === null || result.expectedValue === undefined ? "#6b7280" : result.expectedValue >= 0 ? "#22c55e" : "#ef4444" }}>
                           {result.expectedValue !== null && result.expectedValue !== undefined && result.expectedValue < 0 && <AlertTriangle className="h-3 w-3" aria-label="EVがマイナス" />}
-                          EV {result.expectedValue !== null && result.expectedValue !== undefined ? `${result.expectedValue >= 0 ? "+" : ""}${result.expectedValue.toFixed(1)}%` : "未算出"}<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource="predicted" />
+                          EV {result.expectedValue !== null && result.expectedValue !== undefined ? `${result.expectedValue >= 0 ? "+" : ""}${result.expectedValue.toFixed(1)}%` : "未算出"}<EvExplanationTooltip odds={result.odds} winProbability={result.winProbability} expectedValue={result.expectedValue} oddsSource={result.oddsSource} />
                         </span>
                       </div>
                     </div>

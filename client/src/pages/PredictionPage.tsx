@@ -12,7 +12,9 @@ import { EvExplanationTooltip } from "@/components/EvExplanationTooltip";
 import { buildSavedScoreReferenceTicket, type DisplayTicket } from "@/lib/referenceTicket";
 import { formatTicketTextsForDisplay } from "@/lib/ticketDisplay";
 import { formatBetSelectionForDisplay } from "@shared/formationDisplay";
-import { publicOddsPublicationNotice, publicOddsPublicationState } from "@/lib/publicOddsPublication";
+import { publicOddsPublicationNotice } from "@/lib/publicOddsPublication";
+import { applyLiveOdds } from "@/lib/liveOdds";
+import { LiveOddsPanel, useLiveOdds } from "@/components/LiveOddsPanel";
 import { buildPendingRaceExplanation } from "@/lib/pendingRaceExplanation";
 import { RaceSettlementCard } from "@/components/RaceSettlementCard";
 
@@ -303,6 +305,7 @@ function RacePredictionView({ date, venue, raceNumber }: { date: string; venue: 
             <RaceSettlementCard raceId={raceId} />
           </div>
         )}
+        <LiveOddsPanel raceId={raceId ?? runPrediction.data?.race?.raceId} />
         {loadingExisting || runPrediction.isPending ? (
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin" style={{ color: "#00e5ff" }} />
@@ -429,7 +432,8 @@ function PredictionResultView({ data, anaUmaData, raceContext, onRerun, isRunnin
   const [minWinProbability, setMinWinProbability] = useState(0);
   const [minExpectedValue, setMinExpectedValue] = useState(-9999);
   const [markFilter, setMarkFilter] = useState<PredictionMarkFilter>("all");
-  const rawPredictions = (data.predictions ?? []) as Array<{
+  const { data: liveOdds } = useLiveOdds(data.race?.raceId);
+  const rawPredictions = useMemo(() => applyLiveOdds((data.predictions ?? []) as Array<{
     horseNumber: number;
     horseName: string;
     jockey: string | null;
@@ -440,7 +444,7 @@ function PredictionResultView({ data, anaUmaData, raceContext, onRerun, isRunnin
     expectedValue: number | null;
     breakdown: { base: number; jockeyBonus: number; oddsScore: number; gateScore: number; trackConditionScore: number; bloodlineScore: number; weightScore: number; ageScore: number; oddsMovementScore?: number; abilityScore?: number; marketSignalScore?: number; total: number; };
     rating: string;
-  }>;
+  }>, liveOdds?.horses), [data.predictions, liveOdds?.horses]);
 
   const predictions = useMemo(() => rawPredictions
     .filter(item => item.winProbability >= minWinProbability)
@@ -527,7 +531,7 @@ function PredictionResultView({ data, anaUmaData, raceContext, onRerun, isRunnin
         </div>
       )}
 
-      {publicOddsPublicationState === "predicted_until_official_contract" && (
+      {rawPredictions.some(p => p.oddsSource !== "official") && (
         <div className="rounded-xl p-3 text-xs text-amber-100" style={{ backgroundColor: "rgba(245,158,11,0.10)", border: "1px solid rgba(245,158,11,0.28)" }}>
           <AlertTriangle className="mr-1.5 inline h-3.5 w-3.5 text-amber-300" />
           {publicOddsPublicationNotice}
@@ -665,7 +669,7 @@ function PredictionResultView({ data, anaUmaData, raceContext, onRerun, isRunnin
                 <th className="px-2 py-2 text-left text-gray-500 font-medium">馬番</th>
                 <th className="px-2 py-2 text-left text-gray-500 font-medium">馬名</th>
                 <th className="px-2 py-2 text-left text-gray-500 font-medium">騎手</th>
-                <th className="px-2 py-2 text-right text-gray-500 font-medium">予想オッズ</th>
+                <th className="px-2 py-2 text-right text-gray-500 font-medium">単勝オッズ</th>
                 <th className="px-2 py-2 text-right text-gray-500 font-medium">勝率</th>
                 <th className="px-2 py-2 text-right text-gray-500 font-medium">総合スコア</th>
                 <th className="px-2 py-2 text-right text-gray-500 font-medium">EV</th>
@@ -694,7 +698,7 @@ function PredictionResultView({ data, anaUmaData, raceContext, onRerun, isRunnin
                   </td>
                   <td className="px-2 py-2.5 text-white font-medium">{p.horseName}</td>
                   <td className="px-2 py-2.5 text-gray-400">{p.jockey || "未定"}</td>
-                  <td className="px-2 py-2.5 text-right text-gray-300">{p.odds ? `${p.odds}倍` : "—"}</td>
+                  <td className="px-2 py-2.5 text-right text-gray-300">{p.odds ? `${p.oddsSource === "official" ? "" : "予想 "}${p.odds}倍` : "—"}</td>
                   <td className="px-2 py-2.5 text-right font-medium" style={{ color: "#67e8f9" }}>{p.winProbability.toFixed(1)}%</td>
                   <td className="px-2 py-2.5 text-right">
                     <span className="font-bold" style={{ color: p.score >= 70 ? "#00e5ff" : p.score >= 55 ? "#22c55e" : "#94a3b8" }}>

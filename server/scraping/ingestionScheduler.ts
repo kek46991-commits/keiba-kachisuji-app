@@ -5,7 +5,8 @@
  */
 import { ingestRaceCards, jstDate, type IngestRaceCardsResult } from "./ingestRaceCards";
 import { ingestRaceResults, type IngestRaceResultsResult } from "./ingestRaceResults";
-import { ingestRaceOdds, type IngestRaceOddsResult } from "./ingestRaceOdds";
+import type { IngestRaceOddsResult } from "./ingestRaceOdds";
+import { ODDS_INTERVAL_MS, runOddsUpdate } from "./oddsUpdater";
 import { and, count, eq, gte } from "drizzle-orm";
 import { getDb } from "../db";
 import { races } from "../../drizzle/schema";
@@ -39,8 +40,6 @@ const CARD_INTERVAL_MS = 60 * 60 * 1000;
 const RESULT_INTERVAL_MS = 15 * 60 * 1000;
 /** 当日の出走表は締切直前まで変動するため、短い間隔で取り直す。 */
 const TODAY_INTERVAL_MS = 20 * 60 * 1000;
-/** 単勝オッズは発走直前まで動くため、出走表より短い間隔で取り直す。 */
-const ODDS_INTERVAL_MS = 5 * 60 * 1000;
 /** 起動時は過去分も取り込み、成績集計（点数帯別回収率）が空にならないようにする。 */
 const BACKFILL_DAYS = Number(process.env.INGESTION_BACKFILL_DAYS ?? "7");
 /** 予想一覧が空にならないよう、今週末までのレースカードを先読みする。 */
@@ -77,7 +76,7 @@ export async function runIngestion(options: {
   cards?: boolean;
   odds?: boolean;
   results?: boolean;
-  /** 当日分のみを取り込む（オッズ更新用） */
+  /** 当日分のみを取り込む */
   todayOnly?: boolean;
   /** 取り込むレースカードの日付。未指定なら当日〜先読み分。 */
   dates?: string[];
@@ -99,7 +98,7 @@ export async function runIngestion(options: {
       log.cards.push(await ingestRaceCards({ organizer: "NAR", dates }));
     }
     if (options.odds ?? false) {
-      log.odds = await ingestRaceOdds({ dates: [jstDate(0)] });
+      log.odds = await runOddsUpdate();
     }
     if (options.results ?? true) {
       log.results = await ingestRaceResults({ days: options.resultDays, limit: options.resultLimit });
@@ -162,7 +161,7 @@ export function startIngestionScheduler() {
     console.log("[ingestionScheduler] DISABLE_DATA_INGESTION=1 のため自動取込を行いません");
     return;
   }
-  console.log("[ingestionScheduler] 自動取込を開始します（起動時は当日分から段階実行 + カード60分毎 + 当日出走表20分毎 + 当日オッズ5分毎 + 結果15分毎）");
+  console.log("[ingestionScheduler] 自動取込を開始します（起動時は当日分から段階実行 + カード60分毎 + 当日出走表20分毎 + オッズ3分毎 + 結果15分毎）");
   setTimeout(() => {
     void runStartupIngestion();
   }, 5000);
@@ -173,9 +172,9 @@ export function startIngestionScheduler() {
     void runIngestion({ trigger: "interval", cards: false, results: true });
   }, RESULT_INTERVAL_MS).unref?.();
   setInterval(() => {
-    void runIngestion({ trigger: "interval", cards: true, odds: true, results: false, todayOnly: true });
+    void runIngestion({ trigger: "interval", cards: true, results: false, todayOnly: true });
   }, TODAY_INTERVAL_MS).unref?.();
   setInterval(() => {
-    void runIngestion({ trigger: "interval", cards: false, odds: true, results: false });
+    void runOddsUpdate();
   }, ODDS_INTERVAL_MS).unref?.();
 }
