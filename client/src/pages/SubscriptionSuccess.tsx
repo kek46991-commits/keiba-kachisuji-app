@@ -60,14 +60,14 @@ export default function SubscriptionSuccess() {
           }
         }
 
-        // session_idがない場合やverifyが失敗した場合: getStatusをポーリング
+        // 決済直後はWebhookの反映が遅れるため、session_idがある場合だけgetStatusを繰り返し確認する
         let retryCount = 0;
-        const maxRetries = 5;
+        const maxRetries = sessionId ? 5 : 1;
         const retryDelay = 2000;
 
         const pollStatus = async () => {
           await utils.subscription.getStatus.invalidate();
-          const status = await utils.subscription.getStatus.fetch();
+          const status = await utils.subscription.getStatus.fetch().catch(() => null);
 
           if (status?.isPremium) {
             setVerified(true);
@@ -79,16 +79,12 @@ export default function SubscriptionSuccess() {
           if (retryCount < maxRetries) {
             setTimeout(pollStatus, retryDelay);
           } else {
-            // 最大リトライ後も成功画面を表示（Stripe側は決済完了している）
-            setVerified(true);
             setIsVerifying(false);
           }
         };
 
         setTimeout(pollStatus, 1500);
       } catch {
-        // エラーでも成功画面を表示
-        setVerified(true);
         setIsVerifying(false);
       }
     };
@@ -119,6 +115,31 @@ export default function SubscriptionSuccess() {
               しばらくお待ちください
             </p>
           </motion.div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!verified) {
+    return (
+      <div className="min-h-screen" style={{ background: "#0A1128" }}>
+        <PageHead title="登録の確認" description="プレミアムプランの登録状況を確認します。" path="/subscription/success" />
+        <Navbar />
+        <div className="mx-auto flex min-h-[80vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+          <h1 className="mb-3 text-2xl font-bold text-white">登録を確認できませんでした</h1>
+          <p className="mb-6 text-sm leading-relaxed" style={{ color: "#c3cde0" }}>
+            {sessionId
+              ? "決済の反映に時間がかかっている場合があります。少し待ってから、もう一度確認してください。"
+              : "この画面は、決済が終わった後に表示されます。まだ登録していない場合は、料金プランから手続きしてください。"}
+          </p>
+          <button
+            type="button"
+            onClick={() => (sessionId ? window.location.reload() : setLocation("/pricing"))}
+            className="rounded-lg px-6 py-3 text-sm font-bold"
+            style={{ background: "#00E5FF", color: "#0A1128" }}
+          >
+            {sessionId ? "もう一度確認する" : "料金プランを見る"}
+          </button>
         </div>
       </div>
     );

@@ -263,7 +263,7 @@ function RacePredictionView({ date, venue, raceNumber }: { date: string; venue: 
   const liveHorses = liveOdds?.horses;
   useEffect(() => {
     if (raceId && liveHorses) void refetchAnaUma();
-  }, [raceId, liveHorses, refetchAnaUma]);
+  }, [raceId, liveHorses, liveOdds?.trackCondition, liveOdds?.weather, refetchAnaUma]);
 
   // 予想実行ミューテーション
   const runPrediction = trpc.prediction.runPrediction.useMutation({

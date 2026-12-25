@@ -753,15 +753,8 @@ function NewsletterSignup({ source }: { source: string }) {
 // ==========================================
 export default function BlogPage() {
   const params = useParams<{ slug?: string }>();
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(params.slug || null);
+  const selectedSlug = params.slug ?? null;
   const [, navigate] = useLocation();
-
-  // URLパラメータからslugが変わったら反映
-  useEffect(() => {
-    if (params.slug) {
-      setSelectedSlug(params.slug);
-    }
-  }, [params.slug]);
 
   // ブログ記事一覧取得
   const { data: blogData, isLoading, refetch } = trpc.blog.getPublished.useQuery({ limit: 20, offset: 0 });
@@ -828,7 +821,7 @@ export default function BlogPage() {
 
       <div className="max-w-3xl mx-auto px-4 py-6">
         {selectedSlug ? (
-          <BlogDetail slug={selectedSlug} onBack={() => setSelectedSlug(null)} />
+          <BlogDetail slug={selectedSlug} onBack={() => navigate("/blog")} />
         ) : (
           <>
             {isLoading ? (
@@ -866,7 +859,7 @@ export default function BlogPage() {
                   >
                     <BlogCard
                       post={post as BlogPost}
-                      onClick={() => setSelectedSlug(post.slug)}
+                      onClick={() => navigate(`/blog/${post.slug}`)}
                     />
                   </motion.div>
                 ))}
