@@ -1,5 +1,5 @@
 import { CircleHelp } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type MetricKind = "ability" | "market" | "condition" | "expectedValue";
 
@@ -29,15 +29,15 @@ const definitions: Record<MetricKind, { title: string; description: string; note
 export function AnalysisMetricTooltip({ metric, value }: { metric: MetricKind; value?: number }) {
   const definition = definitions[metric];
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button type="button" className="ml-1 inline-flex align-middle text-current/70 hover:text-current focus:outline-none focus:ring-1 focus:ring-current rounded" aria-label={`${definition.title}の根拠を表示`}><CircleHelp className="h-3 w-3" /></button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6} className="z-[80] max-w-[280px] border border-white/15 bg-[#101b2d] px-3 py-2.5 text-left text-[11px] leading-relaxed text-slate-100 shadow-xl">
+      </PopoverTrigger>
+      <PopoverContent side="top" sideOffset={6} className="z-[80] max-w-[280px] border border-white/15 bg-[#101b2d] px-3 py-2.5 text-left text-[11px] leading-relaxed text-slate-100 shadow-xl">
         <p className="font-bold text-cyan-200">{definition.title}{typeof value === "number" ? `: ${value.toFixed(1)}点` : ""}</p>
         <p className="mt-1 text-slate-300">{definition.description}</p>
         <p className="mt-1 text-slate-400">{definition.note}</p>
-      </TooltipContent>
-    </Tooltip>
+      </PopoverContent>
+    </Popover>
   );
 }

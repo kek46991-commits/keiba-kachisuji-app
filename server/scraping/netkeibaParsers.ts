@@ -123,6 +123,29 @@ export function parseRaceList(html: string, url: string): ParsedRaceListItem[] {
   return items;
 }
 
+export type ParsedRaceConditions = {
+  weather: string | null;
+  trackCondition: "good" | "slightly_heavy" | "heavy" | "bad" | null;
+};
+
+const TRACK_CONDITION_BY_LABEL: Record<string, NonNullable<ParsedRaceConditions["trackCondition"]>> = {
+  良: "good",
+  稍: "slightly_heavy",
+  稍重: "slightly_heavy",
+  重: "heavy",
+  不: "bad",
+  不良: "bad",
+};
+
+/** 出馬表ヘッダーの天候・馬場状態を解析する。未発表（「−」など）は null を返す。 */
+export function parseRaceConditions(html: string): ParsedRaceConditions {
+  const $ = cheerio.load(html);
+  const $data = $(".RaceData01").first();
+  const label = text($data.find(".Item03, .Item04").text()).replace(/^[/\s]*(?:馬場\s*[:：])?\s*/, "");
+  const weather = text($data.find(".Icon_Weather").first().attr("title")) || (text($data.text()).match(/天候\s*[:：]\s*([^\s/−-]+)/)?.[1] ?? "");
+  return { weather: weather || null, trackCondition: TRACK_CONDITION_BY_LABEL[label] ?? null };
+}
+
 /** 出馬表（shutuba.html）を解析する。未発表の場合は空配列を返す。 */
 export function parseShutuba(html: string, url: string): ParsedEntry[] {
   const $ = cheerio.load(html);

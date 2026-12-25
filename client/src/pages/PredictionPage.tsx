@@ -14,6 +14,7 @@ import { formatTicketTextsForDisplay } from "@/lib/ticketDisplay";
 import { formatBetSelectionForDisplay } from "@shared/formationDisplay";
 import { publicOddsPublicationNotice } from "@/lib/publicOddsPublication";
 import { applyLiveOdds } from "@/lib/liveOdds";
+import { trackConditionLabel, useRerunOnConditionChange } from "@/lib/raceConditions";
 import { LiveOddsPanel, useLiveOdds } from "@/components/LiveOddsPanel";
 import { buildPendingRaceExplanation } from "@/lib/pendingRaceExplanation";
 import { RaceSettlementCard } from "@/components/RaceSettlementCard";
@@ -273,6 +274,14 @@ function RacePredictionView({ date, venue, raceNumber }: { date: string; venue: 
     runPrediction.mutate({ date, venue, raceNumber });
   };
 
+  const { data: liveConditions } = useLiveOdds(raceId ?? runPrediction.data?.race?.raceId);
+  useRerunOnConditionChange(
+    liveConditions?.conditionsChangedAt,
+    runPrediction.submittedAt || existing?.prediction?.predictedAt,
+    runPrediction.isPending,
+    handleRunPrediction,
+  );
+
   // 既存予想がない場合、自動的に予想を実行する
   useEffect(() => {
     if (!loadingExisting && !existing && !hasPredicted && !runPrediction.isPending && !autoRunRef.current) {
@@ -524,7 +533,7 @@ function PredictionResultView({ data, anaUmaData, raceContext, onRerun, isRunnin
         <div className="flex items-center gap-3 text-xs text-gray-400">
           {data.race.surface && <span>{data.race.surface === "turf" ? "芝" : "ダート"}</span>}
           {data.race.distance && <span>{data.race.distance}m</span>}
-          {data.race.trackCondition && <span>馬場: {data.race.trackCondition}</span>}
+          {data.race.trackCondition && <span>馬場: {trackConditionLabel(data.race.trackCondition)}</span>}
           <span>{predictions.length}頭立て</span>
         </div>
       </div>

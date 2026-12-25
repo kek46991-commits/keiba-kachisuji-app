@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 
 
@@ -14,7 +14,7 @@ interface NavLink {
 
 const navLinks: NavLink[] = [
   { label: "競馬でGO!", href: "/" },
-  { label: "今週のレース", href: "/#today-race", highlight: true },
+  { label: "今週のレース", href: "/todays-predictions", highlight: true },
   { label: "今日の予想", href: "/nar-predictions", isPage: true, highlight: true },
 ];
 
@@ -28,11 +28,16 @@ const moreLinks = [
   { label: "📈 点数別回収率", href: "/analytics/ticket-performance", desc: "過去予想の成績分析" },
   { label: "📖 馬図鑑", href: "/horses", desc: "馬のプロフィール・血統" },
   { label: "🏇 騎手一覧", href: "/jockeys", desc: "騎手成績・勝率" },
+];
+
+const adminLinks = [
   { label: "📥 公式オッズ取込", href: "/admin/official-odds", desc: "管理者用・CSV/JSON" },
   { label: "🗂️ 公式CSV取込", href: "/admin/csv-upload", desc: "JRA・NARのレース・出馬表" },
 ];
 
 export default function Navbar() {
+  const { user } = useAuth();
+  const menuLinks = user?.role === "admin" ? [...moreLinks, ...adminLinks] : moreLinks;
   const [scrolled, setScrolled] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -156,7 +161,7 @@ export default function Navbar() {
                       zIndex: 100,
                     }}
                   >
-                    {moreLinks.map((link) => (
+                    {menuLinks.map((link) => (
                       <a
                         key={link.href}
                         href={link.href}
@@ -271,7 +276,7 @@ export default function Navbar() {
                 <p className="text-xs mb-2" style={{ color: "#64748b", fontFamily: "'Space Grotesk', sans-serif" }}>
                   MORE PAGES
                 </p>
-                {moreLinks.map((link) => (
+                {menuLinks.map((link) => (
                   <a
                     key={link.href}
                     href={link.href}

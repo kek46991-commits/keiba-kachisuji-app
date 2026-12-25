@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
+import { isLoginAvailable, startLogin } from "@/const";
 import Navbar from "@/components/Navbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -110,7 +110,7 @@ export default function AdminNewsPage() {
         <Navbar />
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <p className="text-lg" style={{ color: "#e2e8f0" }}>ログインが必要です</p>
-          <button
+          {isLoginAvailable && <button
             onClick={() => startLogin()}
             className="px-6 py-2 rounded-lg font-bold text-sm"
             style={{
@@ -120,7 +120,7 @@ export default function AdminNewsPage() {
             }}
           >
             ログイン
-          </button>
+          </button>}
         </div>
       </div>
     );

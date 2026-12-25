@@ -18,10 +18,10 @@ import { analyzeRaceDiagnostics } from "./raceAnalysisDiagnostics";
 import { calculateThreeViewAnalyses } from "./dashboardRouter";
 import { buildAnaBettingRecommendationForRace } from "./anaUmaRouter";
 import { savePredictionTicketSets } from "./predictionTicketSets";
+import { fetchHtml } from "./scraping/netkeibaHttp";
 import { getHorseNameMap } from "./raceEntryMaster";
 import { restoreHorseNamesInText, withResolvedHorseNames } from "../shared/horseNameMapping";
 
-const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const NAR_BASE = "https://nar.netkeiba.com";
 
 // ==========================================
@@ -114,10 +114,8 @@ async function fetchNarRaceList(date: string): Promise<NarRaceInfo[]> {
   
   // まずkaisai_idを取得
   const dateListUrl = `${NAR_BASE}/top/race_list_get_date_list.html?kaisai_date=${dateStr}`;
-  const dateResp = await fetch(dateListUrl, {
-    headers: { "User-Agent": USER_AGENT, "Referer": `${NAR_BASE}/top/race_list.html?kaisai_date=${dateStr}` }
-  });
-  const dateHtml = await dateResp.text();
+  const referer = `${NAR_BASE}/top/race_list.html?kaisai_date=${dateStr}`;
+  const dateHtml = await fetchHtml(dateListUrl, { referer });
   
   // kaisai_idを抽出
   const kaisaiMatch = dateHtml.match(new RegExp(`kaisai_id=(\\d+).*?kaisai_date=${dateStr}`));
@@ -125,10 +123,7 @@ async function fetchNarRaceList(date: string): Promise<NarRaceInfo[]> {
   
   // レース一覧を取得
   const listUrl = `${NAR_BASE}/top/race_list_sub.html?kaisai_date=${dateStr}${kaisaiId ? `&kaisai_id=${kaisaiId}` : ""}`;
-  const listResp = await fetch(listUrl, {
-    headers: { "User-Agent": USER_AGENT, "Referer": `${NAR_BASE}/top/race_list.html?kaisai_date=${dateStr}` }
-  });
-  const listHtml = await listResp.text();
+  const listHtml = await fetchHtml(listUrl, { referer });
   
   // HTMLをパース
   const races: NarRaceInfo[] = [];
@@ -199,10 +194,7 @@ export async function fetchNarEntries(raceId: string): Promise<NarEntryInfo[]> {
   
   // 方法1: nar.netkeibaのHTMLから出馬表をパース
   try {
-    const resp = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT }
-    });
-    const html = await resp.text();
+    const html = await fetchHtml(url);
     
     // ShutubaTableの各データ行を解析
     // 行は<tr class="HorseList" id="tr_N">の形式
@@ -374,22 +366,15 @@ export async function fetchNarEntries(raceId: string): Promise<NarEntryInfo[]> {
 }
 
 /**
- * netkeiba血統Ajaxから父馬名を並列取得
+ * netkeiba血統Ajaxから父馬名を取得（リクエストは fetchHtml が1件ずつ間隔を空けて送る）
  */
 async function fetchSireInfo(entries: NarEntryInfo[]): Promise<void> {
   const tasks = entries.map(async (entry) => {
     if (!entry.horseId) return;
     try {
       const url = `https://db.netkeiba.com/horse/ajax_horse_pedigree.html?input=UTF-8&output=json&id=${entry.horseId}`;
-      const resp = await fetch(url, {
-        headers: {
-          "User-Agent": USER_AGENT,
-          "Referer": `https://db.netkeiba.com/horse/${entry.horseId}`,
-        },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!resp.ok) return;
-      const data = await resp.json() as { status: string; data: string };
+      const body = await fetchHtml(url, { referer: `https://db.netkeiba.com/horse/${entry.horseId}`, timeoutMs: 5000 });
+      const data = JSON.parse(body) as { status: string; data: string };
       if (data.status !== "OK" || !data.data) return;
       // 父馬 = 最初の<td rowspan="2" class="b_ml">内のspan
       const sireMatch = data.data.match(/<td rowspan="2" class="b_ml">\s*<a[^>]*><span[^>]*>([^<]+)<\/span><\/a>/);
@@ -400,11 +385,7 @@ async function fetchSireInfo(entries: NarEntryInfo[]): Promise<void> {
       // タイムアウトやネットワークエラーは無視
     }
   });
-  // 最大5並列で取得（レート制限対策）
-  const batchSize = 5;
-  for (let i = 0; i < tasks.length; i += batchSize) {
-    await Promise.all(tasks.slice(i, i + batchSize));
-  }
+  await Promise.all(tasks);
 }
 
 // ==========================================
@@ -630,9 +611,8 @@ function calculateNarScore(
       else if (w < 440) weightScore -= 2;
     }
     // 7c. 重馬場での体重ボーナス
-    if (trackCondition && (trackCondition === '重' || trackCondition === '不良')) {
-      if (w >= 480) weightScore += 2; // 重馬場では大型馬が有利
-      else if (w < 440) weightScore -= 2; // 軽量馬は重馬場苦手
+    if (trackCondition === "heavy" || trackCondition === "bad") {
+      if (w < 440) weightScore -= 2; // 軽量馬は重馬場苦手
     }
   }
   

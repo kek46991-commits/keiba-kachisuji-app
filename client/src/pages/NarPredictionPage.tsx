@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useSearch } from "wouter";
 import { applyLiveOdds } from "@/lib/liveOdds";
+import { useRerunOnConditionChange } from "@/lib/raceConditions";
 import { publicOddsPublicationNotice } from "@/lib/publicOddsPublication";
 import { LiveOddsPanel, useLiveOdds } from "@/components/LiveOddsPanel";
 import { trpc } from "@/lib/trpc";
@@ -425,6 +426,13 @@ function NarRacePredictionView({
       paddockData: validPaddock.length > 0 ? validPaddock : undefined,
     });
   };
+
+  useRerunOnConditionChange(
+    liveOdds?.conditionsChangedAt,
+    runPrediction.submittedAt || existingPrediction?.prediction?.predictedAt,
+    runPrediction.isPending,
+    handleRunPrediction,
+  );
 
   // 既存予想がない場合、自動的に予想を実行する
   useEffect(() => {
