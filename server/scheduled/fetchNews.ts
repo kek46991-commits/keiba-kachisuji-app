@@ -2,6 +2,7 @@
  * ニュース自動取得スケジュールハンドラー
  * netkeibaのニュースAPIからデータを取得してDBに保存する
  */
+import { fetchHtml } from "../scraping/netkeibaHttp";
 import { Request, Response } from "express";
 import { getDb } from "../db";
 import { newsItems } from "../../drizzle/schema";
@@ -31,17 +32,7 @@ async function scrapeNetkeibaNews(): Promise<ScrapedNews[]> {
     // netkeibaのニュースAPI（JSONP形式）を使用
     // pid=api_get_news_rank&rank_type=4（新着順）&category_id=3（全カテゴリ）&limit=10
     const url = "https://news.netkeiba.com/?pid=api_get_news_rank&rank_type=4&category_id=3&limit=10&page=1&output=jsonp";
-    const headers = {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      "Accept-Language": "ja,en-US;q=0.9",
-      "Referer": "https://news.netkeiba.com/",
-    };
-    const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-    if (!res.ok) {
-      console.warn(`[fetchNews] HTTP ${res.status} from netkeiba`);
-      return [];
-    }
-    const rawText = await res.text();
+    const rawText = await fetchHtml(url, { referer: "https://news.netkeiba.com/" });
     console.log(`[fetchNews] API response length: ${rawText.length} chars`);
     if (rawText.length < 100) {
       console.log(`[fetchNews] Response too short`);

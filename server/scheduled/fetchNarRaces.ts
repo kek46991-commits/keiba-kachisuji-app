@@ -7,8 +7,8 @@ import { Request, Response } from "express";
 import { getDb, type Db } from "../db";
 import { races, entries } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
+import { describeScrapeError, fetchHtml as fetchNetkeibaHtml } from "../scraping/netkeibaHttp";
 
-const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const NAR_BASE = "https://nar.netkeiba.com";
 
 // 競馬場コードマッピング
@@ -53,14 +53,10 @@ interface NarEntryInfo {
  * URLからHTMLを取得
  */
 async function fetchHtml(url: string, referer?: string): Promise<string> {
-  const headers: Record<string, string> = { "User-Agent": USER_AGENT };
-  if (referer) headers["Referer"] = referer;
-  
   try {
-    const resp = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
-    return await resp.text();
+    return await fetchNetkeibaHtml(url, { referer, timeoutMs: 30000 });
   } catch (e) {
-    console.error(`[fetchNarRaces] Error fetching ${url}:`, e);
+    console.error(`[fetchNarRaces] ${describeScrapeError(e)}`);
     return "";
   }
 }
