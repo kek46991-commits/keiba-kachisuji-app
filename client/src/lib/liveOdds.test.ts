@@ -14,6 +14,13 @@ describe("applyLiveOdds", () => {
     ]);
   });
 
+  it("実オッズが消えたら古いオッズとEVを残さない", () => {
+    const official = { horseNumber: 3, winProbability: 13.6, odds: 22.5, expectedValue: 206, oddsSource: "official" as const };
+    expect(applyLiveOdds([official], [{ horseNumber: 3, odds: null }])).toEqual([
+      { ...official, odds: null, expectedValue: null },
+    ]);
+  });
+
   it("実オッズが未取得なら元の値を保つ", () => {
     expect(applyLiveOdds(rows, undefined)).toBe(rows);
   });
