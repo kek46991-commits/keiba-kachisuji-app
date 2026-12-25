@@ -142,7 +142,10 @@ export function parseRaceConditions(html: string): ParsedRaceConditions {
   const $ = cheerio.load(html);
   const $data = $(".RaceData01").first();
   const label = text($data.find(".Item03, .Item04").text()).replace(/^[/\s]*(?:馬場\s*[:：])?\s*/, "");
-  const weather = text($data.find(".Icon_Weather").first().attr("title")) || (text($data.text()).match(/天候\s*[:：]\s*([^\s/−-]+)/)?.[1] ?? "");
+  const $icon = $data.find('[class*="Icon_Weather"]').first();
+  const observed = text($icon.attr("title")) || (text($data.text()).match(/天候\s*[:：]\s*([^\s/−-]+)/)?.[1] ?? "");
+  const isForecast = text($icon.prev().text()) === "予報";
+  const weather = observed && isForecast ? `${observed}（予報）` : observed;
   return { weather: weather || null, trackCondition: TRACK_CONDITION_BY_LABEL[label] ?? null };
 }
 
