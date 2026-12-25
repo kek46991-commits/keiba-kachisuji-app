@@ -6,6 +6,7 @@
  * - 中穴: 6.0〜30.0倍未満（敗因明確で条件好転が見込める巻き返し組）
  * - 大穴: 30.0倍以上（一変要素を秘めた爆発期待組）
  */
+import { trackConditionLabel } from "../shared/trackCondition";
 import { z } from "zod";
 import { publicProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
@@ -757,7 +758,7 @@ export const anaUmaRouter = router({
       
       // 天候・馬場診断
       let trackDiagnosis = "";
-      const tcLabel = { good: "良", slightly_heavy: "稍重", heavy: "重", bad: "不良" }[raceTrackCondition ?? "good"] ?? "良";
+      const tcLabel = trackConditionLabel(raceTrackCondition) ?? "未発表";
       trackDiagnosis = `馬場状態: ${tcLabel}`;
       if (raceWeather) trackDiagnosis = `天候: ${raceWeather} / ${trackDiagnosis}`;
       const tcMult = TRACK_CONDITION_MULTIPLIER[raceTrackCondition ?? "good"] ?? 1.0;
@@ -1008,7 +1009,7 @@ export const anaUmaRouter = router({
         bestScore = totalScore;
         const surfaceLabel = race.surface === "turf" ? "芝" : "ダート";
         const courseLabel = `${race.venueName} ${surfaceLabel}${race.distance}m`;
-        const tcLabel = { good: "良", slightly_heavy: "稍重", heavy: "重", bad: "不良" }[race.trackCondition ?? "good"] ?? "良";
+        const tcLabel = trackConditionLabel(race.trackCondition) ?? "未発表";
         let trackDiagnosis = `馬場: ${tcLabel}`;
         if (race.weather) trackDiagnosis = `天候: ${race.weather} / ${trackDiagnosis}`;
         

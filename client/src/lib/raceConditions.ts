@@ -1,10 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const TRACK_CONDITION_LABELS: Record<string, string> = { good: "良", slightly_heavy: "稍重", heavy: "重", bad: "不良" };
-
-export function trackConditionLabel(value: string | null | undefined): string | null {
-  return value ? TRACK_CONDITION_LABELS[value] ?? value : null;
-}
+export { trackConditionLabel } from "@shared/trackCondition";
 
 export function formatHorseWeight(weight: number | null | undefined, diff: number | null | undefined): string {
   if (!weight) return "未発表";
