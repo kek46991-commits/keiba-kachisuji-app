@@ -942,6 +942,8 @@ export const anaUmaRouter = router({
     
     let bestAlert: {
       raceId: string;
+      raceDate: string;
+      organizer: string;
       venueName: string;
       raceNumber: number;
       raceName: string;
@@ -1024,6 +1026,8 @@ export const anaUmaRouter = router({
         
         bestAlert = {
           raceId: race.raceId,
+          raceDate: race.raceDate,
+          organizer,
           venueName: race.venueName,
           raceNumber: race.raceNumber,
           raceName: race.raceName,

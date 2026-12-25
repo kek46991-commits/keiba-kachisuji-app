@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Clock } from "lucide-react";
 import { Link } from "wouter";
 import { trackConditionLabel } from "@/lib/raceConditions";
-import { formatTimeToPost, getNextRaces } from "@/lib/nextRaces";
+import { formatTimeToPost, getNextRaces, predictionPath } from "@/lib/nextRaces";
 import { trpc } from "@/lib/trpc";
 
 const SURFACE_LABELS: Record<string, string> = { turf: "芝", dirt: "ダート", steeplechase: "障害" };
@@ -30,13 +30,12 @@ export function NextRaceBoard() {
       ) : (
         <ul>
           {nextRaces.map((race, index) => {
-            const path = race.organizer === "NAR" ? "/nar-predictions" : "/predictions";
             const track = trackConditionLabel(race.trackCondition);
             const course = [race.surface ? SURFACE_LABELS[race.surface] : null, race.distance ? `${race.distance}m` : null].filter(Boolean).join("");
             return (
               <li key={race.raceId}>
                 <Link
-                  href={`${path}?date=${race.raceDate}&venue=${encodeURIComponent(race.venueName)}&race=${race.raceNumber}`}
+                  href={predictionPath(race)}
                   className={`next-race ${index === 0 ? "next-race--first" : ""}`}
                 >
                   <span className="next-race__time">

@@ -195,7 +195,7 @@ export default function AdminNewsPage() {
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#0A1128" }}>
       <Navbar />
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 pt-24 pb-8">
         {/* ヘッダー */}
         <div className="flex items-center justify-between mb-8">
           <div>

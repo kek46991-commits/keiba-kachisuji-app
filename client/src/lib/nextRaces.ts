@@ -26,3 +26,16 @@ export function formatTimeToPost(race: RaceTime, now: Date): string {
   const [, month, day] = race.raceDate.split("-").map(Number);
   return `${month}/${day}`;
 }
+
+type RaceTarget = { organizer: string | null; raceDate: string; venueName: string; raceNumber: number };
+
+const raceQuery = (race: RaceTarget) => `date=${race.raceDate}&venue=${encodeURIComponent(race.venueName)}&race=${race.raceNumber}`;
+
+/** 中央・地方それぞれの予想画面へのリンク。 */
+export function predictionPath(race: RaceTarget): string {
+  return `${race.organizer === "NAR" ? "/nar-predictions" : "/predictions"}?${raceQuery(race)}`;
+}
+
+export function raceResultPath(race: RaceTarget): string {
+  return `/race-result?${raceQuery(race)}`;
+}

@@ -9,6 +9,7 @@ import { Link } from "wouter";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Calendar, Trophy, MapPin, Clock, Zap, Eye, ExternalLink, Target, BookOpen, UserRound, NotebookText, MonitorPlay, AlertTriangle, TrendingDown, History } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { predictionPath } from "@/lib/nextRaces";
 import { NextRaceBoard } from "@/components/NextRaceBoard";
 import { HeroLiveSummary } from "@/components/HeroLiveSummary";
 import { LatestPredictionsSection } from "@/components/LatestPredictionsSection";
@@ -710,7 +711,7 @@ function AnaUmaAlertSection() {
           {/* 予想ページへのリンク */}
           <div className="mt-4 text-center">
             <Link
-              href={`/nar-predictions?date=${alert.raceId?.slice(0, 4)}-${alert.raceId?.slice(4, 6)}-${alert.raceId?.slice(6, 8)}&venue=${alert.venueName}&race=${alert.raceNumber}`}
+              href={predictionPath(alert)}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-lg transition-all active:scale-97"
               style={{ backgroundColor: colors.badge, color: "#ffffff" }}
             >
