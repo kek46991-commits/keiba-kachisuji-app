@@ -9,7 +9,7 @@ import { entries, races } from "../../drizzle/schema";
 import { describeScrapeError, fetchHtml, isBlockStatus, ScrapeError } from "./netkeibaHttp";
 import { jstDate } from "./ingestRaceCards";
 import { getMinutesToRaceStart } from "../scheduled/fetchNarOdds";
-import { isForecastOdds, parseNetkeibaNarOddsApi, parseNetkeibaOddsApi, type ParsedOdds } from "./oddsParsers";
+import { isForecastOdds, parseNetkeibaNarOddsApi, parseNetkeibaOddsApi, parseOfficialOddsTime, type ParsedOdds } from "./oddsParsers";
 
 export type IngestRaceOddsResult = {
   dates: string[];
@@ -32,6 +32,13 @@ const fetchedAtByRace = new Map<string, string>();
 /** 直近でオッズを取得できた時刻。値が変わらなくても取得ごとに進む。 */
 export function getOddsFetchedAt(raceId: string): string | null {
   return fetchedAtByRace.get(raceId) ?? null;
+}
+
+const officialAtByRace = new Map<string, string>();
+
+/** 取得元が示すオッズの発表時刻。地方など時刻が付かない場合は null。 */
+export function getOddsOfficialAt(raceId: string): string | null {
+  return officialAtByRace.get(raceId) ?? null;
 }
 
 export function isOddsTarget(race: { raceDate: string; postTime: string | null }, now = new Date()): boolean {
@@ -88,12 +95,14 @@ export async function ingestRaceOdds(options: {
   for (const race of targets) {
     let parsed: ParsedOdds[] = [];
     let forecast = false;
+    let officialAt: string | null = null;
     try {
       const netkeibaRaceId = race.netkeibaRaceId ?? race.raceId;
       if (race.organizer === "JRA") {
         const body = await fetchHtml(netkeibaOddsUrl(netkeibaRaceId), { referer: `https://race.netkeiba.com/race/shutuba.html?race_id=${netkeibaRaceId}` });
         forecast = isForecastOdds(body);
         parsed = forecast ? [] : parseNetkeibaOddsApi(body);
+        officialAt = parseOfficialOddsTime(body);
       } else {
         const body = await fetchHtml(netkeibaNarOddsUrl(netkeibaRaceId), { referer: `https://nar.netkeiba.com/race/shutuba.html?race_id=${netkeibaRaceId}` });
         forecast = isForecastOdds(body);
@@ -129,6 +138,8 @@ export async function ingestRaceOdds(options: {
         .where(and(eq(entries.raceId, race.raceId), eq(entries.horseNumber, item.horseNumber)));
     }
     fetchedAtByRace.set(race.raceId, new Date().toISOString());
+    if (officialAt) officialAtByRace.set(race.raceId, officialAt);
+    else officialAtByRace.delete(race.raceId);
     result.entriesUpdated += parsed.length;
     result.racesUpdated += 1;
     await sleep(delay);

@@ -6,7 +6,7 @@ import { premiumProcedure } from "./access/premiumAccess";
 import { getDb } from "./db";
 import { getMinutesToRaceStart } from "./scheduled/fetchNarOdds";
 import { getConditionsChangedAt } from "./scraping/ingestRaceCards";
-import { getOddsFetchedAt } from "./scraping/ingestRaceOdds";
+import { getOddsFetchedAt, getOddsOfficialAt } from "./scraping/ingestRaceOdds";
 
 export const liveOddsRouter = router({
   /** 保存済みの最新単勝オッズ・馬体重・馬場状態。取得元へは直接アクセスしない。 */
@@ -42,6 +42,7 @@ export const liveOddsRouter = router({
         // 発走後に予想を作り直さないよう、発走前だけ返す。
         conditionsChangedAt: minutesToStart !== null && minutesToStart > 0 ? getConditionsChangedAt(input.raceId) : null,
         fetchedAt: getOddsFetchedAt(input.raceId),
+        officialAt: getOddsOfficialAt(input.raceId),
         horses: rows,
       };
     }),

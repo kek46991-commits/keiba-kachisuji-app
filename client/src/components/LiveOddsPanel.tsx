@@ -8,6 +8,10 @@ export function useLiveOdds(raceId: string | null | undefined) {
   );
 }
 
+const formatTime = (iso: string | null | undefined) => iso
+  ? new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Tokyo" })
+  : null;
+
 export function LiveOddsPanel({ raceId }: { raceId: string | null | undefined }) {
   const { data, isError } = useLiveOdds(raceId);
   if (!raceId) return null;
@@ -15,15 +19,14 @@ export function LiveOddsPanel({ raceId }: { raceId: string | null | undefined })
   const hasOdds = data?.horses.some(horse => horse.odds && horse.odds > 0) ?? false;
   const hasWeights = data?.horses.some(horse => horse.horseWeight) ?? false;
   const horses = hasOdds || hasWeights ? data?.horses ?? [] : [];
-  const fetchedAt = data?.fetchedAt
-    ? new Date(data.fetchedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Tokyo" })
-    : null;
+  const fetchedAt = formatTime(data?.fetchedAt);
+  const officialAt = formatTime(data?.officialAt);
 
   return (
     <section aria-label="単勝オッズ" className="mb-4 overflow-hidden rounded-lg" style={{ border: "1px solid rgba(34,197,94,0.3)" }}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2" style={{ backgroundColor: "rgba(34,197,94,0.08)" }}>
-        <h3 className="text-sm font-bold text-white">単勝オッズ（3分ごとに更新）</h3>
-        <span className="text-[11px] text-gray-300">{fetchedAt ? `取得: ${fetchedAt}` : "取得待ち"}</span>
+        <h3 className="text-sm font-bold text-white">単勝オッズ（3分ごとに確認）</h3>
+        <span className="text-[11px] text-gray-300">{officialAt && <strong className="text-amber-200">{officialAt} 時点のオッズ</strong>} {fetchedAt ? `確認: ${fetchedAt}` : "取得待ち"}</span>
       </div>
       <div className="flex flex-wrap gap-2 border-t px-4 py-2 text-xs text-gray-200" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
         <span>馬場: <strong className="text-amber-200">{trackConditionLabel(data?.trackCondition) ?? "未発表"}</strong></span>

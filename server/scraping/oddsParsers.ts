@@ -56,6 +56,17 @@ export function isForecastOdds(body: string): boolean {
   }
 }
 
+/** 中央のオッズAPIが返す、オッズの発表時刻（JST）。取得時刻より大きく遅れることがある。 */
+export function parseOfficialOddsTime(body: string): string | null {
+  try {
+    const payload = JSON.parse(body) as { data?: { official_datetime?: unknown } | null } | null;
+    const match = String(payload?.data?.official_datetime ?? "").match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/);
+    return match ? new Date(`${match[1]}T${match[2]}+09:00`).toISOString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 地方のオッズAPI。ary_odds のキーが馬番（ゼロ埋め）、値が { Odds, Ninki }。 */
 export function parseNetkeibaNarOddsApi(body: string): ParsedOdds[] {
   let payload: unknown;
