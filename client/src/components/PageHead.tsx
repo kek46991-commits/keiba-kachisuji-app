@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 
 const SITE_NAME = "競馬でGO！";
-const BASE_URL = "https://kachisujiweb-mr32htbm.manus.space";
+const BASE_URL = "https://keiba-kachisuji-web.onrender.com";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.png`;
 
 interface PageHeadProps {

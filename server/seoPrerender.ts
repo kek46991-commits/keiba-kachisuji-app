@@ -7,7 +7,7 @@ import { getDb } from "./db";
 import { blogPosts } from "../drizzle/schema";
 import { eq, and } from "drizzle-orm";
 
-const SITE_URL = "https://kachisujiweb-mr32htbm.manus.space";
+const SITE_URL = "https://keiba-kachisuji-web.onrender.com";
 const SITE_NAME = "競馬でGO！";
 
 function escapeHtml(str: string): string {

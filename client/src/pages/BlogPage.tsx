@@ -271,11 +271,11 @@ function BlogDetail({ slug, onBack }: { slug: string; onBack: () => void }) {
             "publisher": {
               "@type": "Organization",
               "name": "競馬でGO！",
-              "url": "https://kachisujiweb-mr32htbm.manus.space"
+              "url": "https://keiba-kachisuji-web.onrender.com"
             },
             "mainEntityOfPage": {
               "@type": "WebPage",
-              "@id": `https://kachisujiweb-mr32htbm.manus.space/blog/${post.slug}`
+              "@id": `https://keiba-kachisuji-web.onrender.com/blog/${post.slug}`
             },
             "articleSection": post.category,
             "keywords": post.seoKeywords || "競馬予想,AI競馬"
@@ -461,7 +461,7 @@ function BlogDetail({ slug, onBack }: { slug: string; onBack: () => void }) {
         <div className="flex flex-wrap justify-center gap-3">
           {/* X（旧Twitter） */}
           <a
-            href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title + "\n\n#競馬予想 #競馬でGO")}&url=${encodeURIComponent(`https://kachisujiweb-mr32htbm.manus.space/blog/${post.slug}`)}`}
+            href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title + "\n\n#競馬予想 #競馬でGO")}&url=${encodeURIComponent(`https://keiba-kachisuji-web.onrender.com/blog/${post.slug}`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-xs font-bold px-5 py-3 transition-all duration-150 active:scale-[0.97]"
@@ -480,7 +480,7 @@ function BlogDetail({ slug, onBack }: { slug: string; onBack: () => void }) {
           </a>
           {/* LINE */}
           <a
-            href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`https://kachisujiweb-mr32htbm.manus.space/blog/${post.slug}`)}`}
+            href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`https://keiba-kachisuji-web.onrender.com/blog/${post.slug}`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-xs font-bold px-5 py-3 transition-all duration-150 active:scale-[0.97]"
@@ -499,7 +499,7 @@ function BlogDetail({ slug, onBack }: { slug: string; onBack: () => void }) {
           </a>
           {/* はてなブックマーク */}
           <a
-            href={`https://b.hatena.ne.jp/entry/s/kachisujiweb-mr32htbm.manus.space/blog/${post.slug}`}
+            href={`https://b.hatena.ne.jp/entry/s/keiba-kachisuji-web.onrender.com/blog/${post.slug}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-xs font-bold px-5 py-3 transition-all duration-150 active:scale-[0.97]"
@@ -518,7 +518,7 @@ function BlogDetail({ slug, onBack }: { slug: string; onBack: () => void }) {
           </a>
           {/* Facebook */}
           <a
-            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://kachisujiweb-mr32htbm.manus.space/blog/${post.slug}`)}`}
+            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://keiba-kachisuji-web.onrender.com/blog/${post.slug}`)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-xs font-bold px-5 py-3 transition-all duration-150 active:scale-[0.97]"
