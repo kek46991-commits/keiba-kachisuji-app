@@ -103,6 +103,10 @@ describe("parseRaceConditions", () => {
     expect(parseRaceConditions(header('/ <span class="Icon_Weather Weather02" title="曇"></span><span class="Item04"> 稍</span>'))).toEqual({ weather: "曇", trackCondition: "slightly_heavy" });
   });
 
+  it("発走前の天候は予報と分かる形で読む", () => {
+    expect(parseRaceConditions(header('/ <span>予報</span><span class="Icon_Weather02 Icon_W02" role="img" aria-label="曇" title="曇"></span><span class="Item04"> 不</span>'))).toEqual({ weather: "曇（予報）", trackCondition: "bad" });
+  });
+
   it("地方の「馬場:重」形式を読む", () => {
     expect(parseRaceConditions(header('<span class="Item04">/ 馬場:重</span>')).trackCondition).toBe("heavy");
     expect(parseRaceConditions(header('<span class="Item04">/ 馬場:不良</span>')).trackCondition).toBe("bad");
