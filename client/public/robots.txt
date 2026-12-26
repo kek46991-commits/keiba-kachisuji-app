@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /auth-error
 
-Sitemap: https://kachisujiweb-mr32htbm.manus.space/api/sitemap.xml
+Sitemap: https://keiba-kachisuji-web.onrender.com/api/sitemap.xml

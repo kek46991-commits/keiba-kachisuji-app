@@ -3,7 +3,7 @@ import { getDb } from "./db";
 import { blogPosts } from "../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 
-const SITE_URL = "https://kachisujiweb-mr32htbm.manus.space";
+const SITE_URL = "https://keiba-kachisuji-web.onrender.com";
 
 export function registerSitemapRoute(app: Express) {
   app.get("/api/sitemap.xml", async (_req, res) => {

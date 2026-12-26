@@ -84,7 +84,7 @@ export const subscriptionRouter = router({
     if (!db) throw new Error("DB接続エラー");
 
     const user = ctx.user;
-    const origin = ctx.req.headers.origin || "https://kachisujiweb-mr32htbm.manus.space";
+    const origin = ctx.req.headers.origin || "https://keiba-kachisuji-web.onrender.com";
 
     // 既存のStripeカスタマーを検索 or 作成
     let [sub] = await db
